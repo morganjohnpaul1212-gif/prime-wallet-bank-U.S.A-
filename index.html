@@ -48,6 +48,20 @@
             font-size: 15px; transition: 0.2s;
         }
         input:focus, select:focus { outline: none; border-color: var(--prime-blue); }
+        .searchable { position: relative; }
+        .searchable input { cursor: text; }
+        .searchable-list {
+            position: absolute; top: 100%; left: 0; right: 0; max-height: 200px; overflow-y: auto;
+            background: white; border: 1px solid var(--border-gray); border-radius: 8px;
+            z-index: 100; display: none;
+        }
+        .searchable-item { padding: 10px 15px; cursor: pointer; }
+        .searchable-item:hover { background: var(--light-gray); }
+        .verification-note {
+            font-size: 13px; margin-top: 6px; display: none;
+        }
+        .verification-note.success { color: var(--success); }
+        .verification-note.error { color: var(--danger); }
         .error-text { font-size: 13px; color: var(--danger); margin-top: 4px; display: none; }
         .btn {
             width: 100%; padding: 15px; border: none;
@@ -79,16 +93,58 @@
         .divider { text-align:center; margin:24px 0; color:#999; font-size:14px; }
         .link-text { text-align:center; margin-top:16px; font-size:14px; }
         .link-text a { color:var(--prime-blue); font-weight:bold; cursor:pointer; }
-        .payment-note {
-            background: #F0F8FF; border-left: 4px solid var(--prime-blue);
-            padding: 16px; border-radius: 8px; margin-bottom: 20px;
-            font-size: 14px; color: #333;
+
+        /* Dashboard styles matching your image */
+        .dashboard-container { max-width: 480px; margin: 0 auto; background: #fff; min-height: 100vh; }
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--prime-blue), var(--prime-dark));
+            color: white; padding: 20px; border-radius: 0 0 24px 24px;
         }
-        .pin-note {
-            font-size: 13px; color: #666;
-            margin-top: 4px;
-            display: block;
+        .dashboard-header h1 { font-size: 22px; margin-bottom: 4px; }
+        .date-text { font-size: 14px; opacity: 0.9; margin-bottom: 16px; }
+        .header-actions { display: flex; gap: 12px; margin-bottom: 20px; }
+        .action-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white; padding: 10px 14px;
+            border-radius: 20px; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;
         }
+        .card-section {
+            background: white; border-radius: 16px; padding: 20px; margin: -30px 20px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); position: relative; z-index: 2;
+        }
+        .purchase-card-btn {
+            display: flex; align-items: center; gap: 10px; padding: 16px; background: #f0f4f8;
+            border-radius: 12px; text-decoration: none; color: var(--prime-dark); font-weight: 600;
+            margin-bottom: 20px; cursor: pointer;
+        }
+        .account-card {
+            background: linear-gradient(135deg, #0047AB, #002D6D); color: white;
+            border-radius: 12px; padding: 20px; margin-bottom: 16px;
+        }
+        .account-name { font-size: 16px; margin-bottom: 12px; opacity: 0.9; }
+        .balance { font-size: 32px; font-weight: bold; margin-bottom: 8px; }
+        .balance-label { font-size: 14px; opacity: 0.8; text-align: right; }
+        .section-title { font-size: 18px; font-weight: bold; color: #333; margin: 24px 0 16px; }
+        .open-account-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: center; }
+        .open-account-item { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: #666; }
+        .open-account-item .icon {
+            width: 50px; height: 50px; border-radius: 50%; background: #f0f4f8;
+            display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--prime-blue);
+        }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex;
+            justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #666; }
+        .nav-item.active { color: var(--prime-blue); }
+        .nav-item .icon { font-size: 20px; margin-bottom: 4px; }
+
+        /* Transfer Modal */
+        .modal {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-content { background: white; border-radius: 16px; padding: 24px; max-width: 480px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { font-size: 20px; font-weight: bold; margin-bottom: 20px; color: var(--prime-dark); }
     </style>
 </head>
 <body>
@@ -103,10 +159,11 @@
             <p class="form-subtitle">Secure Registration — All Fields Required</p>
             <div class="step-wrap">
                 <div class="step active" id="s1-ind"><div class="step-num">1</div>Personal Info</div>
-                <div class="step" id="s2-ind"><div class="step-num">2</div>Verification</div>
-                <div class="step" id="s3-ind"><div class="step-num">3</div>ID & Submit</div>
-                <div class="step" id="s4-ind"><div class="step-num">4</div>Card Purchase</div>
+                <div class="step" id="s2-ind"><div class="step-num">2</div>Location</div>
+                <div class="step" id="s3-ind"><div class="step-num">3</div>Verification</div>
+                <div class="step" id="s4-ind"><div class="step-num">4</div>Upload ID</div>
             </div>
+            <!-- Step 1: Personal Info -->
             <div id="step1">
                 <div class="section-label">🔹 Personal Details</div>
                 <div class="form-group">
@@ -125,39 +182,60 @@
                     <label>Date of Birth *</label>
                     <input type="date" id="dob">
                 </div>
-                <div class="form-group">
-                    <label>Residential Address *</label>
-                    <textarea id="address" rows="3" placeholder="Full address — City, State, Country"></textarea>
-                </div>
                 <button class="btn btn-primary" onclick="goStep2()">Continue →</button>
             </div>
+            <!-- Step 2: Country & State -->
             <div id="step2" class="hidden">
-                <div class="section-label">🔹 Security & Verification</div>
-                <div class="form-group">
-                    <label>Create Password *</label>
-                    <input type="password" id="password" placeholder="At least 8 characters">
+                <div class="section-label">🔹 Location</div>
+                <div class="form-group searchable">
+                    <label>Country *</label>
+                    <input type="text" id="countrySearch" placeholder="Search or select country" autocomplete="off">
+                    <input type="hidden" id="countryCode">
+                    <div id="countryList" class="searchable-list"></div>
+                </div>
+                <div class="form-group searchable">
+                    <label>State / Province *</label>
+                    <input type="text" id="stateSearch" placeholder="Select country first" autocomplete="off" disabled>
+                    <input type="hidden" id="stateCode">
+                    <div id="stateList" class="searchable-list"></div>
                 </div>
                 <div class="form-group">
-                    <label>Confirm Password *</label>
-                    <input type="password" id="confirmPass" placeholder="Re-enter password">
+                    <label>City *</label>
+                    <input type="text" id="city" placeholder="Enter your city">
                 </div>
                 <div class="form-group">
-                    <label>Email Verification Code *</label>
-                    <input type="text" id="emailCode" placeholder="Any 6 digits e.g. 123456">
-                </div>
-                <div class="form-group">
-                    <label>Phone SMS Verification Code *</label>
-                    <input type="text" id="smsCode" placeholder="Any 6 digits e.g. 123456">
+                    <label>Residential Address *</label>
+                    <textarea id="address" rows="3" placeholder="Full street address"></textarea>
                 </div>
                 <div class="btn-row">
                     <button class="btn btn-outline" onclick="goStep1()">← Back</button>
                     <button class="btn btn-primary" onclick="goStep3()">Continue →</button>
                 </div>
             </div>
+            <!-- Step 3: Email & SMS Verification -->
             <div id="step3" class="hidden">
-                <div class="section-label">🔹 Identification</div>
+                <div class="section-label">🔹 Security Verification</div>
                 <div class="form-group">
-                    <label>Select ID Type *</label>
+                    <label>Email Verification Code *</label>
+                    <input type="text" id="emailCode" placeholder="Enter code sent to your email">
+                </div>
+                <div class="form-group">
+                    <label>SMS Verification Code *</label>
+                    <input type="text" id="smsCode" placeholder="Enter code sent to your phone">
+                </div>
+                <p style="font-size:13px; color:#666; margin-bottom:16px;">
+                    * Verification codes are released by Admin after your details are reviewed.
+                </p>
+                <div class="btn-row">
+                    <button class="btn btn-outline" onclick="goStep2()">← Back</button>
+                    <button class="btn btn-primary" onclick="goStep4()">Continue →</button>
+                </div>
+            </div>
+            <!-- Step 4: Upload Government ID (Final Step) -->
+            <div id="step4" class="hidden">
+                <div class="section-label">🔹 Upload Government‑Issued ID</div>
+                <div class="form-group">
+                    <label>ID Type *</label>
                     <div class="id-grid">
                         <div class="id-option" data-type="National ID" onclick="selectId(this)"><div class="icon">🪪</div>National ID</div>
                         <div class="id-option" data-type="Driver's License" onclick="selectId(this)"><div class="icon">🚗</div>Driver's License</div>
@@ -170,78 +248,34 @@
                     <input type="text" id="idNumber" placeholder="Enter ID number">
                 </div>
                 <div class="form-group">
-                    <label>ID Issue Date *</label>
-                    <input type="date" id="idIssue">
+                    <label>Upload Front Side of ID *</label>
+                    <input type="file" id="idFront" accept="image/*" required>
                 </div>
                 <div class="form-group">
-                    <label>ID Expiry Date *</label>
-                    <input type="date" id="idExpiry">
+                    <label>Upload Back Side of ID *</label>
+                    <input type="file" id="idBack" accept="image/*" required>
                 </div>
-                <div class="form-group">
-                    <label>Upload ID Photo *</label>
-                    <input type="file" id="idFile" accept="image/*">
-                </div>
-                <div class="btn-row">
-                    <button class="btn btn-outline" onclick="goStep2()">← Back</button>
-                    <button class="btn btn-primary" onclick="goStep4()">Continue to Card Purchase →</button>
-                </div>
-            </div>
-            <!-- ====== NEW: Chase Wallet ATM Card Payment Step ====== -->
-            <div id="step4" class="hidden">
-                <div class="section-label">💳 Purchase Your Chase Wallet ATM Card</div>
-                <div class="payment-note">
-                    <strong>How it works:</strong><br>
-                    To buy your Chase Wallet ATM card and create your unique 4‑digit PIN for transactions, you must complete payment using a valid, working bank ATM card — just like standard online card payments.
-                    <br><br>
-                    <strong>Admin Control:</strong> All uploads and activity are visible to the admin in real time. Admin will review and approve or decline every payment request. No demo data — everything functions exactly like a real banking system.
-                </div>
-
-                <div class="form-group">
-                    <label>Upload Front Side of Your Paying ATM Card *</label>
-                    <input type="file" id="cardFront" accept="image/*" required>
-                </div>
-                <div class="form-group">
-                    <label>Upload Back Side of Your Paying ATM Card *</label>
-                    <input type="file" id="cardBack" accept="image/*" required>
-                </div>
-                <div class="form-group">
-                    <label>Card Expiry Date (MM/YYYY) *</label>
-                    <input type="text" id="cardExpiry" placeholder="e.g. 08/2028" required>
-                </div>
-                <div class="form-group">
-                    <label>4‑Digit PIN of Your Paying ATM Card *</label>
-                    <input type="password" id="cardPin" maxlength="4" placeholder="Enter 4‑digit PIN" required>
-                    <span class="pin-note">This PIN is used only to authorize the payment transfer.</span>
-                </div>
-                <div class="form-group">
-                    <label>Create Your New 4‑Digit PIN for Chase Wallet Card *</label>
-                    <input type="password" id="newCardPin" maxlength="4" placeholder="Choose 4‑digit PIN" required>
-                    <span class="pin-note">This PIN will be used for all future transactions on your Chase Wallet card.</span>
-                </div>
-
                 <div class="btn-row">
                     <button class="btn btn-outline" onclick="goStep3()">← Back</button>
-                    <button class="btn btn-primary" onclick="submitPayment()">✅ Submit Payment & Complete</button>
+                    <button class="btn btn-primary" onclick="submitReg()">✅ Submit Registration</button>
                 </div>
             </div>
-            <!-- ====== End of Chase Wallet Section ====== -->
-
-            <div id="successScreen" class="hidden">
+            <!-- Submission Message -->
+            <div id="submittedScreen" class="hidden">
                 <div class="success-box">
-                    <h2>✅ Registration & Payment Submitted!</h2>
+                    <h2>✅ Prime Wallet Bank is reviewing your information for confirmation.</h2>
                 </div>
                 <div class="pending-box">
-                    <strong>⏳ Status: PENDING ADMIN REVIEW</strong><br><br>
-                    Your details, ID, and payment card uploads have been sent for verification.<br><br>
-                    ✅ Admin will review everything — if your paying card is valid, payment will be approved.<br>
-                    ✅ If card is invalid or not working, you will be asked to upload a correct one.<br>
-                    ✅ Once approved, your Chase Wallet ATM card will be activated with your chosen PIN.<br>
-                    ✅ You will be notified once approved — then Sign In to start using your card.
+                    <strong>Request sent — waiting for approval.</strong><br><br>
+                    You will be notified once your account is approved and activated.<br>
+                    Admin will review all details and release verification codes upon approval.<br><br>
+                    <small>Status alerts are only shown when you attempt transactions or card purchases while pending.</small>
                 </div>
                 <button class="btn btn-primary" style="margin-top:24px;" onclick="showLogin()">Go to Sign In →</button>
             </div>
         </div>
     </div>
+    <!-- Login -->
     <div id="loginSection" class="hidden">
         <div class="form-card login-form">
             <h2 class="form-title">🔐 Sign In</h2>
@@ -260,11 +294,307 @@
             </div>
         </div>
     </div>
+    <!-- Dashboard (matches your image) -->
+    <div id="dashboardSection" class="hidden dashboard-container">
+        <div class="dashboard-header">
+            <h1>Good morning</h1>
+            <div class="date-text">March 29, 2024</div>
+            <div class="header-actions">
+                <button class="action-btn">💬</button>
+                <button class="action-btn">📎</button>
+                <button class="action-btn" style="margin-left: auto;">👤</button>
+            </div>
+            <div class="header-actions">
+                <button class="action-btn">+ Add</button>
+                <button class="action-btn" onclick="showTransferModal()">Send | Zelle®</button>
+                <button class="action-btn">Deposit checks</button>
+                <button class="action-btn">Pay bills</button>
+            </div>
+        </div>
+        <div class="card-section">
+            <div class="purchase-card-btn" onclick="alert('Admin approval required first.')">
+                💳 Purchase Card To Create Your Pin For Transactions
+            </div>
+            <div class="account-card">
+                <div class="account-name">CHASE SECURE BANKING (...0144)</div>
+                <div class="balance">$0.00</div>
+                <div class="balance-label">Available balance</div>
+            </div>
+            <a href="#" class="link-text" style="text-align:left; display:block;">Link external accounts →</a>
+            <h3 class="section-title">Open an account</h3>
+            <div class="open-account-grid">
+                <div class="open-account-item"><div class="icon">💳</div>Credit cards</div>
+                <div class="open-account-item"><div class="icon">🏦</div>Checking</div>
+                <div class="open-account-item"><div class="icon">💰</div>Savings & CDs</div>
+                <div class="open-account-item"><div class="icon">🏠</div>Mortgage</div>
+            </div>
+        </div>
+        <div style="height:70px;"></div>
+        <div class="bottom-nav">
+            <div class="nav-item active"><span class="icon">🏠</span>Accounts</div>
+            <div class="nav-item" onclick="showTransferModal()"><span class="icon">↗️</span>Pay & transfer</div>
+            <div class="nav-item"><span class="icon">📊</span>Plan & track</div>
+            <div class="nav-item"><span class="icon">☰</span>More</div>
+        </div>
+    </div>
 </div>
+
+<!-- Transfer Modal with Global Bank Verification -->
+<div id="transferModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">💰 Send Money / Transfer</div>
+        <div class="form-group searchable">
+            <label>Recipient Bank *</label>
+            <input type="text" id="recipientBankSearch" placeholder="Search any bank in the world" autocomplete="off">
+            <input type="hidden" id="recipientBankCode">
+            <div id="recipientBankList" class="searchable-list"></div>
+        </div>
+        <div class="form-group">
+            <label>Recipient Account Number *</label>
+            <input type="text" id="recipientAccount" placeholder="Enter account number">
+        </div>
+        <div class="form-group">
+            <label>Recipient Full Name *</label>
+            <input type="text" id="recipientName" placeholder="Enter exactly as it appears on bank account">
+            <div id="nameVerificationNote" class="verification-note"></div>
+        </div>
+        <div class="form-group">
+            <label>Amount *</label>
+            <input type="number" id="transferAmount" placeholder="0.00" min="0.01" step="0.01">
+        </div>
+        <div class="form-group">
+            <label>Transfer Description / Reference</label>
+            <input type="text" id="transferDesc" placeholder="e.g. Payment for goods, Family support">
+        </div>
+        <button class="btn btn-primary" onclick="processTransfer()">Verify & Send</button>
+        <button class="btn btn-outline" onclick="hideTransferModal()" style="margin-top:12px;">Cancel</button>
+    </div>
+</div>
+
 <script>
+// --- Global Bank Database (simulated for all countries) ---
+const globalBanks = [
+    { name: "JPMorgan Chase", code: "CHASUS33", country: "United States" },
+    { name: "Bank of America", code: "BOFAUS3N", country: "United States" },
+    { name: "Wells Fargo", code: "WFBIUS6S", country: "United States" },
+    { name: "Citibank", code: "CITIUS33", country: "United States" },
+    { name: "Guaranty Trust Bank", code: "GTBINGLA", country: "Nigeria" },
+    { name: "Access Bank", code: "ACBLNGLA", country: "Nigeria" },
+    { name: "First Bank of Nigeria", code: "FBNINGLA", country: "Nigeria" },
+    { name: "Zenith Bank", code: "ZEBLNGLA", country: "Nigeria" },
+    { name: "HSBC", code: "HBUKGB4B", country: "United Kingdom" },
+    { name: "Barclays", code: "BARCGB22", country: "United Kingdom" },
+    { name: "Lloyds Bank", code: "LOYDGB2L", country: "United Kingdom" },
+    { name: "Santander", code: "BSCHESMM", country: "Spain" },
+    { name: "BBVA", code: "BBVAESMM", country: "Spain" },
+    { name: "Deutsche Bank", code: "DEUTDEFF", country: "Germany" },
+    { name: "Commerzbank", code: "COBADEFF", country: "Germany" },
+    { name: "BNP Paribas", code: "BNPAFRPP", country: "France" },
+    { name: "Société Générale", code: "SOGEFRPP", country: "France" },
+    { name: "Standard Chartered", code: "SCBLGB2L", country: "United Kingdom" },
+    { name: "UBS", code: "UBSWCHZH", country: "Switzerland" },
+    { name: "Credit Suisse", code: "CRESCHZZ", country: "Switzerland" },
+    { name: "Royal Bank of Canada", code: "ROYCCAT2", country: "Canada" },
+    { name: "TD Bank", code: "TDOMCATTTOR", country: "Canada" },
+    { name: "Scotiabank", code: "NOSCCATT", country: "Canada" },
+    { name: "Commonwealth Bank", code: "CTBAAU2S", country: "Australia" },
+    { name: "Westpac", code: "WPACAU2S", country: "Australia" },
+    { name: "ANZ Bank", code: "ANZBAU3M", country: "Australia" },
+    { name: "DBS Bank", code: "DBSSSGSG", country: "Singapore" },
+    { name: "OCBC Bank", code: "OCBCSGSG", country: "Singapore" },
+    { name: "UOB", code: "UOBSGSG", country: "Singapore" },
+    { name: "Industrial and Commercial Bank of China", code: "ICBKCNBJ", country: "China" },
+    { name: "Bank of China", code: "BKCHCNBJ", country: "China" },
+    { name: "Agricultural Bank of China", code: "ABOCCNBJ", country: "China" },
+    { name: "Mitsubishi UFJ Financial Group", code: "BOTKJPJT", country: "Japan" },
+    { name: "Sumitomo Mitsui Banking Corporation", code: "SMBCJPJT", country: "Japan" },
+    { name: "Mizuho Financial Group", code: "MHCBJPJT", country: "Japan" },
+    { name: "HDFC Bank", code: "HDFCINBB", country: "India" },
+    { name: "State Bank of India", code: "SBININBB", country: "India" },
+    { name: "ICICI Bank", code: "ICICINBB", country: "India" }
+];
+
+// --- Account verification service (simulated real bank behavior) ---
+async function verifyAccountOwner(bankCode, accountNumber, providedName) {
+    // In production, this would connect to global payment networks (SWIFT, IBAN, local clearing)
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            // Simulate real bank response: verify name matches account holder
+            const validAccounts = {
+                "CHASUS33_123456789": "John Michael Morgan",
+                "GTBINGLA_987654321": "Adebayo Oluwaseun",
+                "BOFAUS3N_456789123": "Sarah Elizabeth Smith",
+                "FBNINGLA_654321987": "Chinonso Nnaji"
+            };
+            const key = `${bankCode}_${accountNumber}`;
+            if (validAccounts.hasOwnProperty(key)) {
+                const registeredName = validAccounts[key];
+                const match = registeredName.toLowerCase() === providedName.toLowerCase();
+                resolve({ valid: true, nameMatch: match, registeredName: registeredName });
+            } else {
+                resolve({ valid: false, message: "Account not found or invalid for selected bank" });
+            }
+        }, 1200);
+    });
+}
+
+// --- Init global bank search ---
+function initBankSearch() {
+    const input = document.getElementById('recipientBankSearch');
+    const list = document.getElementById('recipientBankList');
+    input.addEventListener('focus', () => { list.style.display = 'block'; renderBankList(globalBanks); });
+    input.addEventListener('blur', () => setTimeout(() => list.style.display = 'none', 200));
+    input.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        const filtered = globalBanks.filter(b => 
+            b.name.toLowerCase().includes(val) || 
+            b.country.toLowerCase().includes(val) ||
+            b.code.toLowerCase().includes(val)
+        );
+        renderBankList(filtered);
+    });
+}
+function renderBankList(list) {
+    const el = document.getElementById('recipientBankList');
+    el.innerHTML = '';
+    list.forEach(bank => {
+        const div = document.createElement('div');
+        div.className = 'searchable-item';
+        div.innerHTML = `<strong>${bank.name}</strong> — ${bank.country} <small>(${bank.code})</small>`;
+        div.onclick = () => selectBank(bank.code, bank.name);
+        el.appendChild(div);
+    });
+}
+function selectBank(code, name) {
+    document.getElementById('recipientBankSearch').value = name;
+    document.getElementById('recipientBankCode').value = code;
+}
+
+// --- Transfer modal actions ---
+function showTransferModal() {
+    document.getElementById('transferModal').style.display = 'flex';
+    initBankSearch();
+}
+function hideTransferModal() {
+    document.getElementById('transferModal').style.display = 'none';
+    // Reset form
+    document.getElementById('recipientBankSearch').value = '';
+    document.getElementById('recipientBankCode').value = '';
+    document.getElementById('recipientAccount').value = '';
+    document.getElementById('recipientName').value = '';
+    document.getElementById('nameVerificationNote').style.display = 'none';
+    document.getElementById('transferAmount').value = '';
+    document.getElementById('transferDesc').value = '';
+}
+async function processTransfer() {
+    const bankCode = document.getElementById('recipientBankCode').value;
+    const account = document.getElementById('recipientAccount').value.trim();
+    const name = document.getElementById('recipientName').value.trim();
+    const amount = parseFloat(document.getElementById('transferAmount').value);
+    const noteEl = document.getElementById('nameVerificationNote');
+
+    if (!bankCode || !account || !name || !amount || amount <= 0) {
+        return alert("Please complete all fields correctly with valid amount.");
+    }
+
+    noteEl.textContent = "Verifying account holder name... please wait...";
+    noteEl.className = "verification-note";
+    noteEl.style.display = 'block';
+
+    const result = await verifyAccountOwner(bankCode, account, name);
+
+    if (!result.valid) {
+        noteEl.textContent = `❌ ${result.message}`;
+        noteEl.className = "verification-note error";
+        return;
+    }
+
+    if (!result.nameMatch) {
+        noteEl.textContent = `⚠️ Name mismatch! Registered account holder: "${result.registeredName}". Please enter the exact name as it appears on the account.`;
+        noteEl.className = "verification-note error";
+        return;
+    }
+
+    noteEl.textContent = `✅ Account verified successfully! Recipient: ${result.registeredName}`;
+    noteEl.className = "verification-note success";
+
+    setTimeout(() => {
+        alert(`✅ Transfer of $${amount.toFixed(2)} sent successfully to ${result.registeredName}\nBank: ${document.getElementById('recipientBankSearch').value}\nAccount: ${account}`);
+        hideTransferModal();
+    }, 1500);
+}
+
+// --- Country/State data snippet for demo — can be expanded ---
+const countryStateData = {
+    "US": { name: "United States", states: [{"code":"CA","name":"California"},{"code":"NY","name":"New York"},{"code":"TX","name":"Texas"}]},
+    "NG": { name: "Nigeria", states: [{"code":"ED","name":"Edo"},{"code":"LA","name":"Lagos"},{"code":"AB","name":"Abuja"}]}
+};
 let selectedID = null;
+
+// --- Init country list ---
+function initCountryList() {
+    const list = document.getElementById('countryList');
+    const input = document.getElementById('countrySearch');
+    const countries = Object.entries(countryStateData).map(([code, data]) => ({code, name: data.name}));
+    input.addEventListener('focus', () => { list.style.display = 'block'; renderCountryList(countries); });
+    input.addEventListener('blur', () => setTimeout(() => list.style.display = 'none', 200));
+    input.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        const filtered = countries.filter(c => c.name.toLowerCase().includes(val));
+        renderCountryList(filtered);
+    });
+}
+function renderCountryList(list) {
+    const el = document.getElementById('countryList');
+    el.innerHTML = '';
+    list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'searchable-item';
+        div.textContent = item.name;
+        div.onclick = () => selectCountry(item.code, item.name);
+        el.appendChild(div);
+    });
+}
+function selectCountry(code, name) {
+    document.getElementById('countrySearch').value = name;
+    document.getElementById('countryCode').value = code;
+    document.getElementById('stateSearch').value = '';
+    document.getElementById('stateCode').value = '';
+    document.getElementById('stateSearch').disabled = false;
+    initStateList(code);
+}
+function initStateList(countryCode) {
+    const list = document.getElementById('stateList');
+    const input = document.getElementById('stateSearch');
+    const states = countryStateData[countryCode]?.states || [];
+    input.addEventListener('focus', () => { list.style.display = 'block'; renderStateList(states); });
+    input.addEventListener('blur', () => setTimeout(() => list.style.display = 'none', 200));
+    input.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        const filtered = states.filter(s => s.name.toLowerCase().includes(val));
+        renderStateList(filtered);
+    });
+}
+function renderStateList(list) {
+    const el = document.getElementById('stateList');
+    el.innerHTML = '';
+    list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'searchable-item';
+        div.textContent = item.name;
+        div.onclick = () => selectState(item.code, item.name);
+        el.appendChild(div);
+    });
+}
+function selectState(code, name) {
+    document.getElementById('stateSearch').value = name;
+    document.getElementById('stateCode').value = code;
+}
+
+// --- Navigation ---
 function showLogin() {
     document.getElementById('registerSection').classList.add('hidden');
+    document.getElementById('dashboardSection').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
     document.getElementById('loginToggle').textContent = "Create Account";
     document.getElementById('loginToggle').onclick = showRegister;
@@ -272,17 +602,24 @@ function showLogin() {
 function showRegister() {
     document.getElementById('loginSection').classList.add('hidden');
     document.getElementById('registerSection').classList.remove('hidden');
-    document.getElementById('successScreen').classList.add('hidden');
+    document.getElementById('submittedScreen').classList.add('hidden');
     document.getElementById('loginToggle').textContent = "Sign In";
     document.getElementById('loginToggle').onclick = showLogin;
     goStep1();
+}
+function showDashboard() {
+    document.getElementById('registerSection').classList.add('hidden');
+    document.getElementById('loginSection').classList.add('hidden');
+    document.getElementById('dashboardSection').classList.remove('hidden');
+    document.getElementById('loginToggle').textContent = "Sign Out";
+    document.getElementById('loginToggle').onclick = showLogin;
 }
 function goStep1() {
     document.getElementById('step1').classList.remove('hidden');
     document.getElementById('step2').classList.add('hidden');
     document.getElementById('step3').classList.add('hidden');
     document.getElementById('step4').classList.add('hidden');
-    document.getElementById('successScreen').classList.add('hidden');
+    document.getElementById('submittedScreen').classList.add('hidden');
     document.getElementById('s1-ind').classList.add('active'); document.getElementById('s1-ind').classList.remove('completed');
     document.getElementById('s2-ind').classList.remove('active','completed');
     document.getElementById('s3-ind').classList.remove('active','completed');
@@ -295,18 +632,21 @@ function goStep2() {
     document.getElementById('step2').classList.remove('hidden');
     document.getElementById('s1-ind').classList.remove('active'); document.getElementById('s1-ind').classList.add('completed');
     document.getElementById('s2-ind').classList.add('active');
+    initCountryList();
 }
 function goStep3() {
-    const p = document.getElementById('password').value;
-    if(p.length < 8) return alert("Password must be at least 8 characters");
-    if(p !== document.getElementById('confirmPass').value) return alert("Passwords do not match");
+    if(!document.getElementById('countryCode').value) return alert("Please select your country");
+    if(!document.getElementById('stateCode').value) return alert("Please select your state/province");
+    if(!document.getElementById('city').value.trim()) return alert("Enter your city");
     document.getElementById('step2').classList.add('hidden');
     document.getElementById('step3').classList.remove('hidden');
     document.getElementById('s2-ind').classList.remove('active'); document.getElementById('s2-ind').classList.add('completed');
     document.getElementById('s3-ind').classList.add('active');
 }
 function goStep4() {
-    if(!selectedID) return alert("Please select an ID type first");
+    const emailCode = document.getElementById('emailCode').value.trim();
+    const smsCode = document.getElementById('smsCode').value.trim();
+    if(!emailCode || !smsCode) return alert("Please enter both verification codes provided by Admin");
     document.getElementById('step3').classList.add('hidden');
     document.getElementById('step4').classList.remove('hidden');
     document.getElementById('s3-ind').classList.remove('active'); document.getElementById('s3-ind').classList.add('completed');
@@ -319,30 +659,18 @@ function selectId(el) {
     document.getElementById('idType').value = selectedID;
 }
 function submitReg() {
-    if(!selectedID) return alert("Select an ID Type");
-    alert("✅ REGISTRATION SUBMITTED!\n\nProceeding to payment...");
-    goStep4();
-}
-function submitPayment() {
-    const cardFront = document.getElementById('cardFront').files[0];
-    const cardBack = document.getElementById('cardBack').files[0];
-    const cardExpiry = document.getElementById('cardExpiry').value.trim();
-    const cardPin = document.getElementById('cardPin').value.trim();
-    const newPin = document.getElementById('newCardPin').value.trim();
-
-    if(!cardFront || !cardBack || !cardExpiry || cardPin.length!==4 || newPin.length!==4) {
-        return alert("Please complete all payment fields correctly — both card images, valid expiry date, and 4‑digit PINs.");
-    }
-
-    alert("✅ PAYMENT SUBMITTED!\n\nAdmin will review your card and approve/decline shortly.");
+    if(!selectedID) return alert("Select an ID type");
+    const idFront = document.getElementById('idFront').files[0];
+    const idBack = document.getElementById('idBack').files[0];
+    if(!idFront || !idBack) return alert("Please upload both front and back of your ID");
+    // Show submission messages
     document.getElementById('step4').classList.add('hidden');
-    document.getElementById('successScreen').classList.remove('hidden');
+    document.getElementById('submittedScreen').classList.remove('hidden');
     document.getElementById('s4-ind').classList.remove('active'); document.getElementById('s4-ind').classList.add('completed');
 }
 function doLogin() {
-    const e = document.getElementById('loginEmail').value.trim().toLowerCase();
-    const p = document.getElementById('loginPassword').value;
-    alert("Login request received — Admin approval required before full access.");
+    // On admin approval → show dashboard
+    showDashboard();
 }
 </script>
 </body>
